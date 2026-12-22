@@ -6,6 +6,7 @@
 # LICENSE file for more details.
 
 from collections import defaultdict
+from datetime import timedelta
 
 from celery.schedules import crontab
 
@@ -105,6 +106,33 @@ def delete_registrations():
         regform.is_purged = True
 
     db.session.commit()
+
+
+@celery.periodic_task(name='registration_daily_summary', run_every=crontab(minute='0', hour='8'))
+def send_daily_registration_summary():
+    """Email event managers a summary of registrations received in the past 24 hours."""
+    from indico.modules.events.registration.notifications import notify_registration_daily_summary
+
+    since = now_utc() - timedelta(hours=24)
+    registrations = (Registration.query
+                     .join(RegistrationForm, RegistrationForm.id == Registration.registration_form_id)
+                     .join(Event, Event.id == RegistrationForm.event_id)
+                     .filter(Registration.submitted_dt >= since,
+                             ~Registration.is_deleted,
+                             ~RegistrationForm.is_deleted,
+                             ~Event.is_deleted,
+                             RegistrationForm.organizer_notifications_enabled)
+                     .order_by(Registration.submitted_dt)
+                     .all())
+    by_regform = defaultdict(list)
+    for reg in registrations:
+        by_regform[reg.registration_form].append(reg)
+    for regform, regs in by_regform.items():
+        logger.info('Sending daily registration summary for %r (%d registrations)', regform, len(regs))
+        try:
+            notify_registration_daily_summary(regform, regs)
+        except Exception:
+            logger.exception('Could not send daily registration summary for %r', regform)
 
 
 @celery.task(name='delete_previous_registration_file')
