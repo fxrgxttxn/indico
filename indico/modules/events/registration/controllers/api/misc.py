@@ -7,11 +7,14 @@
 
 from operator import itemgetter
 
-from flask import session
+from flask import jsonify, session
 from marshmallow import fields
 from sqlalchemy.orm import joinedload
 
+from indico.core.db import db
 from indico.modules.events.controllers.base import RHProtectedEventBase
+from indico.modules.events.registration.controllers.management import RHManageRegFormsBase
+from indico.modules.events.registration.models.forms import RegistrationForm
 from indico.modules.events.sessions.models.blocks import SessionBlock
 from indico.modules.events.sessions.models.sessions import Session
 from indico.util.date_time import format_interval
@@ -23,6 +26,23 @@ class RHAPIRegistrationForms(RHProtectedEventBase):
     def _process(self):
         from indico.modules.events.registration.schemas import RegistrationFormPrincipalSchema
         return RegistrationFormPrincipalSchema(many=True).jsonify(self.event.registration_forms)
+
+
+class RHAPIRegistrationCounts(RHManageRegFormsBase):
+    """Return the number of registrations per registration form and state."""
+
+    def _process(self):
+        from indico.modules.events.registration.models.registrations import Registration, RegistrationState
+        query = (db.session.query(Registration.registration_form_id, Registration.state, db.func.count())
+                 .join(RegistrationForm)
+                 .filter(RegistrationForm.event_id == self.event.id,
+                         ~RegistrationForm.is_deleted,
+                         ~Registration.is_deleted)
+                 .group_by(Registration.registration_form_id, Registration.state))
+        counts = {regform.id: {state.name: 0 for state in RegistrationState} for regform in self.event.registration_forms}
+        for regform_id, state, count in query:
+            counts.setdefault(regform_id, {})[state.name] = count
+        return jsonify({str(regform_id): c for regform_id, c in counts.items()})
 
 
 class RHAPIEventSessionBlocks(RHProtectedEventBase):
