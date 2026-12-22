@@ -182,6 +182,30 @@ def generate_spreadsheet_from_contributions(contributions):
     return headers, rows
 
 
+def generate_speakers_csv_rows(contributions):
+    """
+    Return a tuple consisting of the columns and rows for a CSV export
+    listing each contribution with its session, duration and speakers.
+
+    The duration is given in whole minutes so the value is easy to process
+    in a spreadsheet or script.
+    """
+    headers = ['Id', 'Title', 'Session', 'Duration (minutes)',
+               'Speakers', 'Speakers (affiliation)', 'Speakers (email)']
+    rows = []
+    for c in sort_contribs(contributions, sort_by='friendly_id'):
+        rows.append({
+            'Id': c.friendly_id,
+            'Title': c.title,
+            'Session': c.session.title if c.session else None,
+            'Duration (minutes)': int(c.duration.total_seconds() // 60) if c.duration else None,
+            'Speakers': ', '.join(speaker.full_name for speaker in c.speakers),
+            'Speakers (affiliation)': ', '.join(speaker.full_name_affiliation for speaker in c.speakers),
+            'Speakers (email)': ', '.join(_names_with_emails(c.speakers)),
+        })
+    return headers, rows
+
+
 def make_contribution_form(event, *, contrib=None, management=True, only_custom_fields=False):
     """Extend the contribution WTForm to add the extra fields.
 

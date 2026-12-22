@@ -13,12 +13,34 @@ import pytest
 from indico.core.db.sqlalchemy.principals import EmailPrincipal
 from indico.core.errors import UserValueError
 from indico.modules.events.contributions.models.persons import ContributionPersonLink
-from indico.modules.events.contributions.util import (get_contributions_for_user,
+from indico.modules.events.contributions.util import (generate_speakers_csv_rows, get_contributions_for_user,
                                                       get_contributions_with_user_as_submitter,
                                                       has_contributions_with_user_as_submitter,
                                                       import_contributions_from_csv, user_has_contributions)
 from indico.modules.events.models.persons import EventPerson
 from indico.util.date_time import as_utc
+
+
+def test_generate_speakers_csv_rows():
+    from types import SimpleNamespace as NS
+
+    john = NS(full_name='John Doe', full_name_affiliation='John Doe (ACME Inc.)', email='jdoe@example.test')
+    jane = NS(full_name='Jane', full_name_affiliation='Jane', email=None)
+    contribs = [
+        NS(friendly_id=2, title='No speakers', session=None, duration=timedelta(minutes=45), speakers=[]),
+        NS(friendly_id=1, title='With speaker', session=NS(title='Main session'),
+           duration=timedelta(hours=1, minutes=30), speakers=[john, jane]),
+    ]
+    headers, rows = generate_speakers_csv_rows(contribs)
+    assert headers == ['Id', 'Title', 'Session', 'Duration (minutes)',
+                       'Speakers', 'Speakers (affiliation)', 'Speakers (email)']
+    assert rows == [
+        {'Id': 1, 'Title': 'With speaker', 'Session': 'Main session', 'Duration (minutes)': 90,
+         'Speakers': 'John Doe, Jane', 'Speakers (affiliation)': 'John Doe (ACME Inc.), Jane',
+         'Speakers (email)': 'John Doe <jdoe@example.test>'},
+        {'Id': 2, 'Title': 'No speakers', 'Session': None, 'Duration (minutes)': 45,
+         'Speakers': '', 'Speakers (affiliation)': '', 'Speakers (email)': ''},
+    ]
 
 
 def _check_importer_exception(event, csv):
