@@ -87,7 +87,9 @@ def _get_extra_user_prefs(sender, **kwargs):
 def _extend_admin_menu(sender, **kwargs):
     if config.ENABLE_ROOMBOOKING and session.user.is_admin:
         url = url_for('rb.roombooking', path='admin')
-        return SideMenuItem('rb', _('Room booking'), url, 70, icon='location')
+        yield SideMenuItem('rb', _('Room booking'), url, 70, icon='location')
+        yield SideMenuItem('rb_unlinked_bookings', _('Unlinked bookings'),
+                           url_for('rb.unlinked_bookings'), 69, icon='location')
 
 
 @signals.menu.items.connect_via('top-menu')

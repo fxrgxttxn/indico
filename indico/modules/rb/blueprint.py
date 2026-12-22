@@ -9,6 +9,7 @@ import json
 
 from flask import jsonify, redirect
 
+from indico.modules.rb.controllers import admin as admin_pages
 from indico.modules.rb.controllers.backend import admin, blockings, bookings, locations, misc, rooms
 from indico.modules.rb.controllers.frontend import RHRoomBooking
 from indico.modules.rb.event import controllers as event
@@ -18,6 +19,9 @@ from indico.web.flask.wrappers import IndicoBlueprint
 
 _bp = IndicoBlueprint('rb', __name__, template_folder='../rb/templates', virtual_template_folder='rb',
                       url_prefix='/rooms')
+
+# Management pages
+_bp.add_url_rule('/admin/unlinked-bookings', 'unlinked_bookings', admin_pages.RHUnlinkedBookings)
 
 # Frontend
 _bp.add_url_rule('/', 'roombooking', RHRoomBooking)
