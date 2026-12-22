@@ -6,12 +6,14 @@
 # LICENSE file for more details.
 
 from collections import defaultdict
+from datetime import timedelta
 
 from celery.schedules import crontab
 
 from indico.core import signals
 from indico.core.celery import celery
 from indico.core.db import db
+from indico.core.notifications import make_email, send_email
 from indico.core.storage.backend import get_storage
 from indico.modules.events import Event
 from indico.modules.events.registration import logger
@@ -22,6 +24,7 @@ from indico.modules.events.registration.util import close_registration
 from indico.modules.receipts.models.files import ReceiptFile
 from indico.util.date_time import now_utc
 from indico.util.string import snakify_keys
+from indico.web.flask.templating import get_template_module
 
 
 def _delete_file(reg_data):
@@ -118,3 +121,32 @@ def delete_previous_registration_file(registration_id, field_data_id, storage_ba
     logger.debug('Deleting registration file: %s from %s storage', storage_file_id, storage_backend)
     storage = get_storage(storage_backend)
     storage.delete(storage_file_id)
+
+
+@celery.periodic_task(name='registration_daily_summary', run_every=crontab(minute='0', hour='7'))
+def send_daily_registration_summaries():
+    """Email event managers a summary of the registrations received in the past 24 hours."""
+    since = now_utc() - timedelta(hours=24)
+    registrations = (Registration.query
+                     .join(Event, Registration.event_id == Event.id)
+                     .filter(~Registration.is_deleted,
+                             ~Event.is_deleted,
+                             Registration.submitted_dt >= since)
+                     .order_by(Registration.event_id, Registration.submitted_dt)
+                     .all())
+
+    registrations_by_event = defaultdict(list)
+    for registration in registrations:
+        registrations_by_event[registration.event].append(registration)
+
+    for event, event_registrations in registrations_by_event.items():
+        recipients = event.all_manager_emails
+        if not recipients:
+            logger.info('Skipping daily registration summary for %r: no managers with email addresses', event)
+            continue
+        with event.force_event_locale():
+            template = get_template_module('events/registration/emails/daily_registration_summary.txt',
+                                           event=event, registrations=event_registrations)
+            email = make_email(bcc_list=recipients, template=template)
+        send_email(email, obj=event, module='Registration')
+        logger.info('Sent daily registration summary for %r (%d registrations)', event, len(event_registrations))

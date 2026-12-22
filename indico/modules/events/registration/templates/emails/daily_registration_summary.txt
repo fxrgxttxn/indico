@@ -1,0 +1,34 @@
+{% extends 'emails/base_i18n.txt' %}
+
+{% block subject -%}
+    {% trans event_title=event.title -%}
+        Registrations received in the past 24 hours for "{{ event_title }}"
+    {%- endtrans %}
+{%- endblock %}
+
+{% block header -%}{%- endblock %}
+
+{% block body -%}
+    {%- filter dedent -%}
+        {%- trans event_title=event.title, count=registrations|length -%}
+            {{ count }} new registration(s) were received in the past 24 hours for the event "{{ event_title }}":
+        {%- endtrans %}
+
+        {% for registration in registrations -%}
+            - {{ registration.full_name }} <{{ registration.email }}>
+              {{ registration.registration_form.title }}, {{ registration.submitted_dt|format_datetime(timezone=event.tzinfo) }}
+        {% endfor %}
+        {% trans %}You can view the registrations here:{% endtrans %}
+        {% for regform in registrations|map(attribute='registration_form')|unique(attribute='id') -%}
+            {{ url_for('event_registration.manage_reglist', regform, _external=true) }}
+        {% endfor %}
+    {%- endfilter -%}
+{%- endblock %}
+
+{% block footer_title -%}
+    {% trans %}Registrations{% endtrans %}
+{%- endblock %}
+
+{% block footer_url -%}
+    {{ event.external_url }}
+{%- endblock %}
