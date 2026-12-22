@@ -124,6 +124,7 @@ _bp.add_url_rule('/api/admin/rooms/<int:room_id>/availability', 'admin_update_ro
 _bp.add_url_rule('/api/admin/rooms/<int:room_id>/photo', 'admin_room_photo', admin.RHRoomPhoto,
                  methods=('GET', 'POST', 'DELETE'))
 _bp.add_url_rule('/api/admin/map-areas', 'admin_map_areas', admin.RHMapAreas, methods=('POST', 'PATCH', 'DELETE'))
+_bp.add_url_rule('/admin/bookings/unlinked/', 'unlinked_bookings', admin.RHUnlinkedBookings)
 
 # Event linking
 _bp.add_url_rule('!/event/<int:event_id>/manage/rooms/', 'event_booking_list', event.RHEventBookingList)

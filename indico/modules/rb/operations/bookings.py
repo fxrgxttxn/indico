@@ -375,6 +375,27 @@ def get_active_bookings(limit, start_dt, end_dt=None, last_reservation_id=None, 
     return group_by_occurrence_date(query, sort_by=lambda obj: (obj.start_dt, obj.reservation_id)), rows_left
 
 
+def get_unlinked_occurrences(start_dt, end_dt):
+    """Get valid booking occurrences overlapping a time range which are not linked to any event.
+
+    :param start_dt: start of the range (server time, naive)
+    :param end_dt: end of the range (server time, naive)
+    """
+    return (ReservationOccurrence.query
+            .join(Reservation)
+            .join(Room)
+            .filter(~Room.is_deleted,
+                    ReservationOccurrence.is_valid,
+                    ReservationOccurrence.link_id.is_(None),
+                    ReservationOccurrence.start_dt < end_dt,
+                    ReservationOccurrence.end_dt > start_dt)
+            .options(contains_eager('reservation').joinedload('room'))
+            .order_by(ReservationOccurrence.start_dt,
+                      ReservationOccurrence.reservation_id,
+                      db.func.indico.natsort(Room.full_name))
+            .all())
+
+
 def has_same_dates(old_booking, new_booking):
     return (old_booking.start_dt == new_booking['start_dt'] and
             old_booking.end_dt == new_booking['end_dt'] and

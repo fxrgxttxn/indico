@@ -5,6 +5,7 @@
 # modify it under the terms of the MIT License; see the
 # LICENSE file for more details.
 
+from indico.modules.admin.views import WPAdmin
 from indico.modules.events.management.views import WPEventManagement
 from indico.util.i18n import _
 from indico.web.views import WPNewBase
@@ -21,3 +22,9 @@ class WPEventBookingList(WPEventManagement):
     template_prefix = 'rb/'
     sidemenu_option = 'room_booking'
     bundles = ('module_rb.event.js', 'module_rb.css')
+
+
+class WPUnlinkedBookings(WPAdmin):
+    template_prefix = 'rb/'
+    sidemenu_option = 'rb_unlinked_bookings'
+    bundles = ('module_rb.css',)

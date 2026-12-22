@@ -72,3 +72,22 @@ def past_booking_occurrences_are_cancelled(dummy_user, create_reservation):
     number_of_cancelled_occurrences = [occ for occ in reservation.occurrences if occ.is_cancelled]
     assert number_of_cancelled_occurrences == 2
     assert len(new_reservation.occurrences) == 4
+
+
+def test_get_unlinked_occurrences(create_event, create_reservation):
+    from indico.modules.rb.operations.bookings import get_unlinked_occurrences
+
+    now = datetime.now()
+    unlinked = create_reservation(start_dt=(now + timedelta(days=1)).replace(hour=8, minute=30),
+                                  end_dt=(now + timedelta(days=1)).replace(hour=17, minute=30))
+    linked = create_reservation(start_dt=(now + timedelta(days=2)).replace(hour=8, minute=30),
+                                end_dt=(now + timedelta(days=2)).replace(hour=17, minute=30))
+    too_late = create_reservation(start_dt=(now + timedelta(days=10)).replace(hour=8, minute=30),
+                                  end_dt=(now + timedelta(days=10)).replace(hour=17, minute=30))
+    event = create_event()
+    for occurrence in linked.occurrences:
+        occurrence.linked_object = event
+
+    occurrences = get_unlinked_occurrences(now, now + timedelta(days=7))
+    assert [occ.reservation for occ in occurrences] == [unlinked]
+    assert too_late not in [occ.reservation for occ in occurrences]

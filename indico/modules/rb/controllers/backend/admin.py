@@ -5,6 +5,7 @@
 # modify it under the terms of the MIT License; see the
 # LICENSE file for more details.
 
+from datetime import timedelta
 from io import BytesIO
 from operator import itemgetter
 
@@ -31,6 +32,7 @@ from indico.modules.rb.models.room_features import RoomFeature
 from indico.modules.rb.models.rooms import Room
 from indico.modules.rb.operations.admin import (create_area, delete_areas, update_area, update_room,
                                                 update_room_attributes, update_room_availability, update_room_equipment)
+from indico.modules.rb.operations.bookings import get_unlinked_occurrences
 from indico.modules.rb.operations.rooms import has_managed_rooms
 from indico.modules.rb.schemas import (AdminRoomSchema, EquipmentTypeArgs, FeatureArgs, LocationArgs, RoomAttributeArgs,
                                        RoomAttributeValuesSchema, RoomUpdateArgsSchema, SettingsSchema,
@@ -39,7 +41,8 @@ from indico.modules.rb.schemas import (AdminRoomSchema, EquipmentTypeArgs, Featu
                                        room_equipment_schema, room_feature_schema, room_update_schema)
 from indico.modules.rb.util import (WEEKDAYS, build_rooms_spritesheet, get_resized_room_photo, rb_is_admin,
                                     rb_is_location_manager, remove_room_spritesheet_photo)
-from indico.util.date_time import overlaps
+from indico.modules.rb.views import WPUnlinkedBookings
+from indico.util.date_time import now_utc, overlaps, utc_to_server
 from indico.util.i18n import _
 from indico.util.iterables import group_list
 from indico.util.marshmallow import ModelField
@@ -56,6 +59,17 @@ class RHRoomBookingAdminBase(RHRoomBookingBase):
         RHRoomBookingBase._check_access(self)
         if not rb_is_admin(session.user) and not self._skip_admin_check():
             raise Forbidden
+
+
+class RHUnlinkedBookings(RHRoomBookingAdminBase):
+    """Show room bookings in the next 7 days which are not linked to any event."""
+
+    def _process(self):
+        start_dt = utc_to_server(now_utc())
+        end_dt = start_dt + timedelta(days=7)
+        occurrences = get_unlinked_occurrences(start_dt, end_dt)
+        return WPUnlinkedBookings.render_template('unlinked_bookings.html', occurrences=occurrences,
+                                                  start_dt=start_dt, end_dt=end_dt)
 
 
 class RHSettings(RHRoomBookingAdminBase):

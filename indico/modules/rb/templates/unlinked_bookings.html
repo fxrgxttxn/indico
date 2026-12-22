@@ -1,0 +1,64 @@
+{% extends 'layout/admin_page.html' %}
+
+{% block title %}{% trans %}Unlinked room bookings{% endtrans %}{% endblock %}
+{% block subtitle %}{% trans %}Room bookings not linked to any event in the next 7 days{% endtrans %}{% endblock %}
+
+{% block content %}
+    <p>
+        {% trans %}Showing bookings from{% endtrans %} {{ start_dt | format_datetime() }}
+        {% trans %}to{% endtrans %} {{ end_dt | format_datetime() }}.
+    </p>
+    {% if occurrences %}
+        <table class="i-table-widget js-unlinked-bookings-table">
+            <thead>
+                <tr>
+                    <th>{% trans %}Room{% endtrans %}</th>
+                    <th>{% trans %}Reason{% endtrans %}</th>
+                    <th>{% trans %}For whom{% endtrans %}</th>
+                    <th data-sorter="text">{% trans %}Date{% endtrans %}</th>
+                    <th data-sorter="text">{% trans %}Time{% endtrans %}</th>
+                    <th data-sorter="false">{% trans %}Status{% endtrans %}</th>
+                    <th data-sorter="false">{% trans %}Reservation{% endtrans %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for occurrence in occurrences %}
+                    {% set reservation = occurrence.reservation %}
+                    <tr>
+                        <td style="white-space: nowrap;">{{ reservation.room.full_name }}</td>
+                        <td>{{ reservation.booking_reason }}</td>
+                        <td>{{ reservation.booked_for_name }}</td>
+                        <td data-text="{{ occurrence.start_dt.date().isoformat() }}">
+                            {{ occurrence.start_dt | format_date() }}
+                        </td>
+                        <td data-text="{{ occurrence.start_dt.time().isoformat() }}-{{ occurrence.end_dt.time().isoformat() }}">
+                            {{ occurrence.start_dt | format_time() }} - {{ occurrence.end_dt | format_time() }}
+                        </td>
+                        <td>
+                            {% if reservation.is_pending %}
+                                {% trans %}Awaiting approval{% endtrans %}
+                            {% else %}
+                                {% trans %}Accepted{% endtrans %}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('rb.booking_link', booking_id=reservation.id) }}"
+                               title="{% trans %}See reservation details{% endtrans %}" target="_blank">#{{ reservation.id }}</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="text">
+            <h3>{% trans %}There are no unlinked room bookings in the next 7 days.{% endtrans %}</h3>
+        </div>
+    {% endif %}
+    <script>
+        $('.js-unlinked-bookings-table').tablesorter({
+            cssAsc: 'header-sort-asc',
+            cssDesc: 'header-sort-desc',
+            headerTemplate: '',
+        });
+    </script>
+{% endblock %}
