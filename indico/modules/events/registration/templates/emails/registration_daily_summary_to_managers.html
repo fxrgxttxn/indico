@@ -1,0 +1,36 @@
+{% extends 'emails/base_i18n.html' %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block subject -%}
+    {% autoescape false -%}
+        {% trans title=regform.event.title, count=registrations|length -%}
+            Daily registration summary for {{ title }}: {{ count }} new
+        {%- endtrans %}
+    {%- endautoescape %}
+{%- endblock %}
+
+{% block body %}
+    <p>{% trans %}Dear organizer,{% endtrans %}</p>
+    <p>
+        {% trans title=regform.event.title, form=regform.title, count=registrations|length,
+                 strong='<strong>'|safe, endstrong='</strong>'|safe -%}
+            In the past 24 hours, {{ strong }}{{ count }}{{ endstrong }} registration(s) were received for
+            {{ strong }}{{ form }}{{ endstrong }} in the event {{ strong }}{{ title }}{{ endstrong }}:
+        {%- endtrans %}
+    </p>
+    <ul>
+        {% for registration in registrations %}
+            <li>
+                <a href="{{ registration.external_registration_details_url }}">{{ registration.full_name }}</a>
+                ({{ registration.email }}) &ndash; {{ registration.state.title }}
+            </li>
+        {% endfor %}
+    </ul>
+    <p>
+        {% trans %}To manage this registration form follow this link:{% endtrans %}
+        <a href="{{ url_for('event_registration.manage_regform', regform, _external=true) }}">
+            {% trans %}Manage registration form{% endtrans %}
+        </a>
+    </p>
+{% endblock %}

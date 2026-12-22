@@ -106,3 +106,15 @@ def notify_registration_receipt_created(registration, receipt, notify_user=True)
     if registration.registration_form.organizer_notifications_enabled:
         _notify_registration(registration, 'registration_receipt_created_to_managers.html', to_managers=True,
                              receipt=receipt)
+
+
+def notify_registration_daily_summary(regform, registrations):
+    """Email the organizer notification recipients a summary of recent registrations."""
+    recipients = regform.organizer_notification_recipients
+    if not recipients or not registrations:
+        return
+    with regform.event.force_event_locale():
+        tpl = get_template_module('events/registration/emails/registration_daily_summary_to_managers.html',
+                                  regform=regform, registrations=registrations)
+        mail = make_email(to_list=recipients, template=tpl, html=True)
+    send_email(mail, obj=regform.event, module='Registration')
