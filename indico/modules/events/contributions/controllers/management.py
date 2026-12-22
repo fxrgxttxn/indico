@@ -41,7 +41,8 @@ from indico.modules.events.contributions.operations import (create_contribution,
                                                             log_contribution_update, update_contribution,
                                                             update_subcontribution)
 from indico.modules.events.contributions.schemas import ContributionFieldSchema
-from indico.modules.events.contributions.util import (contribution_type_row, generate_spreadsheet_from_contributions,
+from indico.modules.events.contributions.util import (contribution_type_row, generate_speakers_csv_rows,
+                                                      generate_spreadsheet_from_contributions,
                                                       get_boa_export_formats, import_contributions_from_csv,
                                                       make_contribution_form)
 from indico.modules.events.contributions.views import WPManageContributions
@@ -533,6 +534,14 @@ class RHContributionsExportCSV(RHManageContributionsExportActionsBase):
     def _process(self):
         headers, rows = generate_spreadsheet_from_contributions(self.contribs)
         return send_csv('contributions.csv', headers, rows)
+
+
+class RHContributionsExportSpeakersCSV(RHManageContributionsExportActionsBase):
+    """Export list of contributions with their session, duration and speakers to CSV."""
+
+    def _process(self):
+        headers, rows = generate_speakers_csv_rows(self.contribs)
+        return send_csv('contributions-speakers.csv', headers, rows)
 
 
 class RHContributionsExportExcel(RHManageContributionsExportActionsBase):

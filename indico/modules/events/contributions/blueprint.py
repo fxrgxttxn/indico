@@ -33,6 +33,8 @@ _bp.add_url_rule('/manage/contributions/contributions.json', 'contributions_json
                  management.RHContributionsExportJSON, methods=('GET', 'POST'))
 _bp.add_url_rule('/manage/contributions/contributions.csv', 'contributions_csv_export',
                  management.RHContributionsExportCSV, methods=('GET', 'POST'))
+_bp.add_url_rule('/manage/contributions/contributions-speakers.csv', 'contributions_speakers_csv_export',
+                 management.RHContributionsExportSpeakersCSV, methods=('GET', 'POST'))
 _bp.add_url_rule('/manage/contributions/contributions.xlsx', 'contributions_excel_export',
                  management.RHContributionsExportExcel, methods=('GET', 'POST'))
 _bp.add_url_rule('/manage/contributions/contributions.pdf', 'contributions_pdf_export',

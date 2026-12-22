@@ -135,6 +135,12 @@
                             </a>
                         </li>
                         <li>
+                            <a href="#" class="icon-file-spreadsheet js-submit-form js-enable-if-checked disabled"
+                               data-href="{{ url_for('.contributions_speakers_csv_export', event) }}">
+                                {%- trans %}CSV (speakers, sessions and durations){% endtrans -%}
+                            </a>
+                        </li>
+                        <li>
                             <a href="#" class="icon-file-excel js-submit-form js-enable-if-checked disabled"
                                data-href="{{ url_for('.contributions_excel_export', event) }}">
                                 {%- trans %}XLSX (Excel){% endtrans -%}
