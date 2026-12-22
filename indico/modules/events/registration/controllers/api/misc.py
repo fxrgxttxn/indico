@@ -5,13 +5,18 @@
 # modify it under the terms of the MIT License; see the
 # LICENSE file for more details.
 
+from collections import defaultdict
 from operator import itemgetter
 
 from flask import session
 from marshmallow import fields
 from sqlalchemy.orm import joinedload
 
+from indico.core.db import db
 from indico.modules.events.controllers.base import RHProtectedEventBase
+from indico.modules.events.management.controllers.base import RHManageEventBase
+from indico.modules.events.registration.models.forms import RegistrationForm
+from indico.modules.events.registration.models.registrations import Registration, RegistrationState
 from indico.modules.events.sessions.models.blocks import SessionBlock
 from indico.modules.events.sessions.models.sessions import Session
 from indico.util.date_time import format_interval
@@ -23,6 +28,41 @@ class RHAPIRegistrationForms(RHProtectedEventBase):
     def _process(self):
         from indico.modules.events.registration.schemas import RegistrationFormPrincipalSchema
         return RegistrationFormPrincipalSchema(many=True).jsonify(self.event.registration_forms)
+
+
+class RHAPIRegistrationStats(RHManageEventBase):
+    """Return the number of registrations per registration form and state.
+
+    Deleted registrations are not counted. Every registration form of the
+    event is included, even if it has no registrations yet, and every state
+    is always present (with a count of 0 if there are no such registrations).
+    """
+
+    PERMISSION = ('registration', 'registration_moderation', 'registration_checkin', 'registration_edit')
+
+    def _process(self):
+        rows = (db.session.query(Registration.registration_form_id, Registration.state,
+                                 db.func.count(Registration.id))
+                .filter(Registration.event_id == self.event.id,
+                        ~Registration.is_deleted)
+                .group_by(Registration.registration_form_id, Registration.state)
+                .all())
+        counts = defaultdict(lambda: {state.name: 0 for state in RegistrationState})
+        for form_id, state, count in rows:
+            counts[form_id][state.name] = count
+        forms = (RegistrationForm.query
+                 .with_parent(self.event)
+                 .filter(~RegistrationForm.is_deleted)
+                 .order_by(RegistrationForm.id)
+                 .all())
+        return [
+            {
+                'id': form.id,
+                'title': form.title,
+                'registrations': counts[form.id],
+            }
+            for form in forms
+        ]
 
 
 class RHAPIEventSessionBlocks(RHProtectedEventBase):
